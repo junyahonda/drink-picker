@@ -70,6 +70,7 @@ const els = {
 };
 
 let toastTimer = null;
+let lastFocusedElement = null;
 
 function loadSavedIds() {
   try {
@@ -393,6 +394,10 @@ function renderDrinkCards(drinks) {
 function renderDetailSheet(id) {
   const drink = DRINKS_BY_ID.get(id);
   if (!drink) return;
+  const wasClosed = els.detailBackdrop.hidden;
+  if (wasClosed && document.activeElement instanceof HTMLElement) {
+    lastFocusedElement = document.activeElement;
+  }
   state.activeDetailId = id;
   const saved = state.savedIds.has(drink.id);
   const similar = getSimilarDrinks(drink, DRINKS, 3);
@@ -488,13 +493,23 @@ function renderDetailSheet(id) {
   `;
 
   els.detailBackdrop.hidden = false;
+  els.appShell.inert = true;
   document.body.style.overflow = 'hidden';
+  const closeBtn = els.detailContent.querySelector('.sheet-close');
+  if (closeBtn instanceof HTMLElement) {
+    closeBtn.focus();
+  }
 }
 
 function closeDetailSheet() {
   state.activeDetailId = null;
   els.detailBackdrop.hidden = true;
+  els.appShell.inert = false;
   document.body.style.overflow = '';
+  if (lastFocusedElement && lastFocusedElement.isConnected) {
+    lastFocusedElement.focus();
+  }
+  lastFocusedElement = null;
 }
 
 function triggerPickForMe() {
@@ -631,8 +646,25 @@ els.detailBackdrop.addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && state.activeDetailId) {
+  if (!state.activeDetailId) return;
+  if (e.key === 'Escape') {
     closeDetailSheet();
+    return;
+  }
+  if (e.key === 'Tab') {
+    const focusables = Array.from(
+      els.detailContent.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    );
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   }
 });
 
