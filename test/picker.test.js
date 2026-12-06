@@ -59,6 +59,10 @@ test('filterDrinks filters by category, style, occasion, flavor, budget, and acc
 
   const espolon = filterDrinks(DRINKS, { query: 'espolon margarita' });
   assert.ok(espolon.some((d) => d.id === 'espolon-blanco'));
+
+  // Curly vs straight apostrophes
+  const tommys = filterDrinks(DRINKS, { query: "Tommy's Margarita" });
+  assert.ok(tommys.some((d) => d.id === 'olmeca-altos-plata'));
 });
 
 test('savedOnly filter returns only bookmarked ids', () => {
