@@ -191,7 +191,7 @@ function resetFilters() {
   els.searchInput.value = '';
   els.searchClearBtn.hidden = true;
   if (wasSavedOnly && history.state?.dpView === 'saved') {
-    history.replaceState({ dpView: 'catalog' }, '');
+    history.back();
   }
   renderAll();
 }
@@ -750,10 +750,17 @@ window.addEventListener('storage', (e) => {
   } else if (e.key === AGE_KEY) {
     const status = getAgeStatus();
     if (status === 'verified') {
+      history.replaceState({ dpView: 'catalog' }, '');
       unlockApp();
+    } else if (status === 'denied') {
+      closeDetailSheet({ fromPopstate: true });
+      if (history.state?.dpView !== 'age-denied') {
+        history.pushState({ dpView: 'age-denied' }, '');
+      }
+      showAgeGate(true);
     } else {
       closeDetailSheet({ fromPopstate: true });
-      showAgeGate(status === 'denied');
+      showAgeGate(false);
     }
   }
 });
@@ -761,11 +768,23 @@ window.addEventListener('storage', (e) => {
 // ==================== INIT ====================
 const initialAgeStatus = getAgeStatus();
 if (initialAgeStatus === 'verified') {
-  history.replaceState({ dpView: 'catalog' }, '');
-  unlockApp();
+  const initialView = history.state?.dpView;
+  if (initialView === 'saved') {
+    state.savedOnly = true;
+    unlockApp();
+  } else if (initialView === 'detail' && DRINKS_BY_ID.has(history.state.detailId)) {
+    state.savedOnly = Boolean(history.state.savedOnly);
+    unlockApp();
+    renderDetailSheet(history.state.detailId, { pushHistory: false });
+  } else {
+    history.replaceState({ dpView: 'catalog' }, '');
+    unlockApp();
+  }
 } else if (initialAgeStatus === 'denied') {
-  history.replaceState({ dpView: 'age-gate' }, '');
-  history.pushState({ dpView: 'age-denied' }, '');
+  if (history.state?.dpView !== 'age-denied') {
+    history.replaceState({ dpView: 'age-gate' }, '');
+    history.pushState({ dpView: 'age-denied' }, '');
+  }
   showAgeGate(true);
 } else {
   history.replaceState({ dpView: 'age-gate' }, '');
