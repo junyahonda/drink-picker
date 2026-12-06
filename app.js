@@ -289,6 +289,9 @@ function renderFilterChips() {
 }
 
 function renderRecommendation() {
+  if (state.savedOnly && state.recommendedId && !state.savedIds.has(state.recommendedId)) {
+    state.recommendedId = null;
+  }
   if (!state.recommendedId) {
     els.recBanner.hidden = true;
     els.recBanner.innerHTML = '';
