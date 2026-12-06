@@ -104,12 +104,17 @@ test('pickRecommendation avoids repeating excluded id when alternatives exist', 
   assert.equal(pickRecommendation([], null), null);
 });
 
-test('getSimilarDrinks returns relevant alternatives excluding self', () => {
+test('getSimilarDrinks returns relevant alternatives excluding self and preserves NA choice', () => {
   const target = DRINKS.find((d) => d.id === 'buffalo-trace');
   const similar = getSimilarDrinks(target, DRINKS, 3);
   assert.equal(similar.length, 3);
   assert.ok(similar.every((d) => d.id !== target.id));
   assert.ok(similar.every((d) => d.category === 'spirits'));
+
+  const naTarget = DRINKS.find((d) => d.id === 'athletic-run-wild-na');
+  const naSimilar = getSimilarDrinks(naTarget, DRINKS, 3);
+  assert.ok(naSimilar.length > 0);
+  assert.ok(naSimilar.every((d) => d.abv < 0.5));
 });
 
 test('getStylesForCategory, formatPriceTier, and formatShoppingList', () => {
