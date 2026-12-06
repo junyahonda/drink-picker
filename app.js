@@ -750,7 +750,9 @@ window.addEventListener('storage', (e) => {
   } else if (e.key === AGE_KEY) {
     const status = getAgeStatus();
     if (status === 'verified') {
-      history.replaceState({ dpView: 'catalog' }, '');
+      if (!els.ageGate.hidden) {
+        history.replaceState({ dpView: state.savedOnly ? 'saved' : 'catalog' }, '');
+      }
       unlockApp();
     } else if (status === 'denied') {
       closeDetailSheet({ fromPopstate: true });
