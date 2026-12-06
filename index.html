@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1c1917">
+  <meta name="description" content="Mobile-first guide to picking beer, wine, and spirits by mood, flavor, and budget (21+).">
+  <title>Drink Picker — Beer, Wine &amp; Spirits Guide</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 21+ Age Gate -->
+  <div id="age-gate" class="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-gate-title">
+    <div class="age-gate-card">
+      <div class="age-gate-badge">21+ ONLY</div>
+      <h1 id="age-gate-title" class="age-gate-title">Drink Picker</h1>
+      <p id="age-gate-copy" class="age-gate-copy">
+        Quickly pick beer, wine, or spirits by mood, flavor, and budget. You must be of legal drinking age (21+ in the US) to enter.
+      </p>
+
+      <div id="age-gate-actions" class="age-gate-actions">
+        <button id="age-confirm-btn" type="button" class="btn btn-primary btn-lg">
+          I am 21 or older
+        </button>
+        <button id="age-deny-btn" type="button" class="btn btn-secondary btn-lg">
+          I am under 21
+        </button>
+      </div>
+
+      <div id="age-denied-panel" class="age-denied-panel" hidden>
+        <p class="age-denied-text">
+          Sorry, Drink Picker is only available to visitors who are 21 or older. Come back when you're of legal drinking age.
+        </p>
+        <button id="age-retry-btn" type="button" class="btn btn-ghost">
+          Tapped by mistake? Go back
+        </button>
+      </div>
+
+      <p class="age-gate-footnote">Please drink responsibly.</p>
+    </div>
+  </div>
+
+  <!-- Main App Shell (inert until 21+ verified) -->
+  <div id="app-shell" class="app-shell" hidden>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <img src="favicon.svg" alt="" width="28" height="28">
+          </div>
+          <div>
+            <h1 class="app-title">Drink Picker</h1>
+            <p class="app-subtitle">Beer, wine &amp; spirits aisle guide</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="saved-toggle-btn" type="button" class="saved-pill" aria-pressed="false">
+            <span class="saved-icon" aria-hidden="true">&#9733;</span>
+            <span>List</span>
+            <span id="saved-count" class="saved-count">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Tabs -->
+      <nav class="category-tabs" aria-label="Drink categories" id="category-tabs"></nav>
+    </header>
+
+    <main class="app-main">
+      <!-- Search + Pick For Me -->
+      <section class="search-section" aria-label="Search and quick pick">
+        <div class="search-bar">
+          <span class="search-icon" aria-hidden="true">&#128269;</span>
+          <input
+            id="search-input"
+            type="search"
+            class="search-input"
+            placeholder="Search brand, style, food, cocktail..."
+            autocomplete="off"
+            enterkeyhint="search"
+          >
+          <button id="search-clear-btn" type="button" class="search-clear" aria-label="Clear search" hidden>&times;</button>
+        </div>
+        <button id="pick-for-me-btn" type="button" class="btn btn-accent pick-btn">
+          Pick for me
+        </button>
+      </section>
+
+      <!-- Highlighted Pick Card -->
+      <section id="recommendation-banner" class="rec-banner" aria-live="polite" hidden></section>
+
+      <!-- Filter Chips -->
+      <section class="filters-section" aria-label="Filters">
+        <div class="filter-group">
+          <span class="filter-label">Occasion</span>
+          <div id="occasion-chips" class="chip-row" role="group" aria-label="Filter by occasion"></div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Flavor</span>
+          <div id="flavor-chips" class="chip-row" role="group" aria-label="Filter by flavor"></div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Budget</span>
+          <div id="budget-chips" class="chip-row" role="group" aria-label="Filter by budget"></div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Style</span>
+          <div id="style-chips" class="chip-row" role="group" aria-label="Filter by style"></div>
+        </div>
+      </section>
+
+      <!-- Results Toolbar -->
+      <section class="results-toolbar" aria-label="Results summary and sorting">
+        <div class="results-meta">
+          <span id="results-count" class="results-count">0 drinks</span>
+          <button id="clear-filters-btn" type="button" class="text-btn" hidden>Reset filters</button>
+        </div>
+        <div class="toolbar-right">
+          <button id="copy-list-btn" type="button" class="text-btn" hidden>Copy list</button>
+          <label class="sort-wrap">
+            <span class="sr-only">Sort by</span>
+            <select id="sort-select" class="sort-select" aria-label="Sort drinks">
+              <option value="popular">Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="abv-asc">ABV: Lightest</option>
+              <option value="abv-desc">ABV: Strongest</option>
+              <option value="name">Name: A–Z</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- Drink Cards Grid -->
+      <section id="drinks-list" class="drinks-list" aria-label="Drink recommendations"></section>
+
+      <!-- Empty State -->
+      <section id="empty-state" class="empty-state" hidden>
+        <p id="empty-state-title" class="empty-title">No drinks match those filters.</p>
+        <p id="empty-state-copy" class="empty-copy">Try clearing a filter or searching another brand or style.</p>
+        <button id="empty-reset-btn" type="button" class="btn btn-primary">Show all drinks</button>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Prices are typical US retail estimates. Please drink responsibly (21+).</p>
+      <button id="reset-age-btn" type="button" class="footer-link">Reset 21+ check</button>
+    </footer>
+  </div>
+
+  <!-- Drink Detail Bottom Sheet -->
+  <div id="detail-backdrop" class="sheet-backdrop" hidden>
+    <div id="detail-sheet" class="detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div id="detail-content" class="sheet-content"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

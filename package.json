@@ -1,0 +1,12 @@
+{
+  "name": "drink-picker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check data/drinks.js && node --check lib/picker.js && node --check app.js && node --check build.js",
+    "test": "node --test test/*.test.js",
+    "build": "node build.js",
+    "start": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist"
+  }
+}

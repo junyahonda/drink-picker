@@ -1,0 +1,16 @@
+{
+  "name": "Drink Picker",
+  "short_name": "Drinks",
+  "description": "Mobile-first guide to picking beer, wine, and spirits (21+).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf8f5",
+  "theme_color": "#1c1917",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
