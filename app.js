@@ -185,13 +185,15 @@ function resetFilters() {
 function toggleSaved(id) {
   const drink = DRINKS_BY_ID.get(id);
   if (!drink) return;
-  if (state.savedIds.has(id)) {
-    state.savedIds.delete(id);
+  const latest = loadSavedIds();
+  if (latest.has(id)) {
+    latest.delete(id);
     showToast(`Removed ${drink.brand} from list`);
   } else {
-    state.savedIds.add(id);
+    latest.add(id);
     showToast(`Saved ${drink.name}`);
   }
+  state.savedIds = latest;
   persistSavedIds();
   renderAll();
   if (state.activeDetailId === id) {
@@ -628,6 +630,16 @@ els.detailBackdrop.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && state.activeDetailId) {
     closeDetailSheet();
+  }
+});
+
+window.addEventListener('storage', (e) => {
+  if (e.key === SAVED_KEY) {
+    state.savedIds = loadSavedIds();
+    if (!els.appShell.hidden) {
+      renderAll();
+      if (state.activeDetailId) renderDetailSheet(state.activeDetailId);
+    }
   }
 });
 
