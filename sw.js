@@ -50,26 +50,32 @@ self.addEventListener('fetch', (event) => {
   normalized.hash = '';
   normalized.search = '';
 
-  const isNavigation = event.request.mode === 'navigate';
-  if (!isNavigation && !shellURLs.has(normalized.href)) return;
+  const rootUrl = new URL('./', self.registration.scope).href;
+  const indexUrl = new URL('./index.html', self.registration.scope).href;
+  const isAppNavigation =
+    event.request.mode === 'navigate' &&
+    (normalized.href === rootUrl || normalized.href === indexUrl);
+
+  if (!isAppNavigation && !shellURLs.has(normalized.href)) return;
 
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const cacheKey = isNavigation
-        ? new URL('./index.html', self.registration.scope).href
-        : normalized.href;
+      const cacheKey = isAppNavigation ? indexUrl : normalized.href;
       try {
         const response = await fetch(event.request);
         if (response.ok) {
-          await cache.put(cacheKey, response.clone());
+          const contentType = response.headers.get('content-type') || '';
+          if (!isAppNavigation || contentType.includes('text/html')) {
+            await cache.put(cacheKey, response.clone());
+          }
           return response;
         }
         return (await cache.match(cacheKey)) || response;
       } catch {
         return (
           (await cache.match(cacheKey)) ||
-          (isNavigation ? await cache.match(new URL('./', self.registration.scope).href) : null) ||
+          (isAppNavigation ? await cache.match(rootUrl) : null) ||
           Response.error()
         );
       }
