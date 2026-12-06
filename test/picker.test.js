@@ -32,6 +32,10 @@ test('catalog integrity: unique ids, valid categories, flavors, occasions, and b
     assert.ok(validCategories.has(d.category), `Invalid category on ${d.id}: ${d.category}`);
     assert.ok(d.brand && d.name && d.style && d.summary, `Missing required text on ${d.id}`);
     assert.ok(d.priceTier >= 1 && d.priceTier <= 4, `Invalid priceTier on ${d.id}`);
+    const price = parsePrice(d.priceRange);
+    assert.ok(Number.isFinite(price), `Unparseable priceRange on ${d.id}: ${d.priceRange}`);
+    const expectedTier = price < 15 ? 1 : price <= 35 ? 2 : price <= 65 ? 3 : 4;
+    assert.equal(d.priceTier, expectedTier, `priceTier mismatch on ${d.id} (${d.priceRange})`);
     assert.ok(typeof d.abv === 'number' && d.abv >= 0 && d.abv <= 80, `Invalid ABV on ${d.id}`);
     assert.ok(d.flavors.length > 0, `No flavors on ${d.id}`);
     assert.ok(d.occasions.length > 0, `No occasions on ${d.id}`);
