@@ -7,6 +7,7 @@
   <meta name="description" content="Mobile-first guide to picking beer, wine, and spirits by mood, flavor, and budget (21+).">
   <title>Drink Picker — Beer, Wine &amp; Spirits Guide</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -94,26 +95,28 @@
       <!-- Highlighted Pick Card -->
       <section id="recommendation-banner" class="rec-banner" aria-live="polite" hidden></section>
 
-      <!-- Filter Chips -->
+      <!-- Filters (2x2 native selects — zero horizontal scroll, 44px+ tap targets) -->
       <section class="filters-section" aria-label="Filters">
-        <div class="filter-group">
-          <span class="filter-label">Occasion</span>
-          <div id="occasion-chips" class="chip-row" role="group" aria-label="Filter by occasion"></div>
-        </div>
+        <div class="filters-grid">
+          <label class="filter-field" for="occasion-select">
+            <span class="filter-label">Occasion</span>
+            <select id="occasion-select" class="filter-select" data-filter="occasion"></select>
+          </label>
 
-        <div class="filter-group">
-          <span class="filter-label">Flavor</span>
-          <div id="flavor-chips" class="chip-row" role="group" aria-label="Filter by flavor"></div>
-        </div>
+          <label class="filter-field" for="flavor-select">
+            <span class="filter-label">Flavor</span>
+            <select id="flavor-select" class="filter-select" data-filter="flavor"></select>
+          </label>
 
-        <div class="filter-group">
-          <span class="filter-label">Budget</span>
-          <div id="budget-chips" class="chip-row" role="group" aria-label="Filter by budget"></div>
-        </div>
+          <label class="filter-field" for="budget-select">
+            <span class="filter-label">Budget</span>
+            <select id="budget-select" class="filter-select" data-filter="budget"></select>
+          </label>
 
-        <div class="filter-group">
-          <span class="filter-label">Style</span>
-          <div id="style-chips" class="chip-row" role="group" aria-label="Filter by style"></div>
+          <label class="filter-field" for="style-select">
+            <span class="filter-label">Style</span>
+            <select id="style-select" class="filter-select" data-filter="style"></select>
+          </label>
         </div>
       </section>
 

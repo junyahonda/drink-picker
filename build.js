@@ -7,7 +7,10 @@ const files = [
   'index.html',
   'styles.css',
   'app.js',
+  'sw.js',
   'favicon.svg',
+  'icon-192.png',
+  'icon-512.png',
   'manifest.webmanifest',
   'CNAME',
 ];

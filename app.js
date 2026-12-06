@@ -49,10 +49,10 @@ const els = {
   pickForMeBtn: document.getElementById('pick-for-me-btn'),
   recBanner: document.getElementById('recommendation-banner'),
 
-  occasionChips: document.getElementById('occasion-chips'),
-  flavorChips: document.getElementById('flavor-chips'),
-  budgetChips: document.getElementById('budget-chips'),
-  styleChips: document.getElementById('style-chips'),
+  occasionSelect: document.getElementById('occasion-select'),
+  flavorSelect: document.getElementById('flavor-select'),
+  budgetSelect: document.getElementById('budget-select'),
+  styleSelect: document.getElementById('style-select'),
 
   resultsCount: document.getElementById('results-count'),
   clearFiltersBtn: document.getElementById('clear-filters-btn'),
@@ -91,7 +91,7 @@ function persistSavedIds() {
   }
 }
 
-function isAgeVerified() {
+function getAgeStatus() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('resetAge') === '1') {
     try {
@@ -99,19 +99,24 @@ function isAgeVerified() {
     } catch {
       // ignore
     }
-    return false;
+    return 'unset';
   }
   try {
-    return localStorage.getItem(AGE_KEY) === 'true';
+    const val = localStorage.getItem(AGE_KEY);
+    if (val === 'true') return 'verified';
+    if (val === 'denied') return 'denied';
+    return 'unset';
   } catch {
-    return false;
+    return 'unset';
   }
 }
 
-function setAgeVerified(verified) {
+function setAgeStatus(status) {
   try {
-    if (verified) {
+    if (status === 'verified') {
       localStorage.setItem(AGE_KEY, 'true');
+    } else if (status === 'denied') {
+      localStorage.setItem(AGE_KEY, 'denied');
     } else {
       localStorage.removeItem(AGE_KEY);
     }
@@ -120,12 +125,16 @@ function setAgeVerified(verified) {
   }
 }
 
-function showAgeGate() {
+function showAgeGate(denied = false) {
   els.ageGate.hidden = false;
-  els.ageGateActions.hidden = false;
-  els.ageDeniedPanel.hidden = true;
+  els.ageGateActions.hidden = denied;
+  els.ageDeniedPanel.hidden = !denied;
   els.appShell.hidden = true;
-  els.ageConfirmBtn.focus();
+  if (denied) {
+    els.ageRetryBtn.focus();
+  } else {
+    els.ageConfirmBtn.focus();
+  }
 }
 
 function unlockApp() {
@@ -170,6 +179,7 @@ function hasActiveFilters() {
 }
 
 function resetFilters() {
+  const wasSavedOnly = state.savedOnly;
   state.category = 'all';
   state.style = 'all';
   state.occasion = 'all';
@@ -180,6 +190,9 @@ function resetFilters() {
   state.recommendedId = null;
   els.searchInput.value = '';
   els.searchClearBtn.hidden = true;
+  if (wasSavedOnly && history.state?.dpView === 'saved') {
+    history.replaceState({ dpView: 'catalog' }, '');
+  }
   renderAll();
 }
 
@@ -198,7 +211,7 @@ function toggleSaved(id) {
   persistSavedIds();
   renderAll();
   if (state.activeDetailId === id) {
-    renderDetailSheet(id);
+    renderDetailSheet(id, { pushHistory: false });
   }
 }
 
@@ -220,73 +233,51 @@ function renderCategoryTabs() {
   }).join('');
 }
 
-function renderFilterChips() {
-  els.occasionChips.innerHTML = [
-    { id: 'all', label: 'Any' },
+function renderFilterSelects() {
+  els.occasionSelect.innerHTML = [
+    { id: 'all', label: 'Any occasion' },
     ...OCCASIONS,
   ]
     .map(
-      (item) => `
-        <button
-          type="button"
-          class="chip"
-          data-filter="occasion"
-          data-value="${item.id}"
-          aria-pressed="${state.occasion === item.id}"
-        >${escapeHtml(item.label)}</button>
-      `
+      (item) =>
+        `<option value="${item.id}"${state.occasion === item.id ? ' selected' : ''}>${escapeHtml(item.label)}</option>`
     )
     .join('');
+  els.occasionSelect.classList.toggle('is-active', state.occasion !== 'all');
 
-  els.flavorChips.innerHTML = [
-    { id: 'all', label: 'Any' },
+  els.flavorSelect.innerHTML = [
+    { id: 'all', label: 'Any flavor' },
     ...FLAVORS,
   ]
     .map(
-      (item) => `
-        <button
-          type="button"
-          class="chip"
-          data-filter="flavor"
-          data-value="${item.id}"
-          aria-pressed="${state.flavor === item.id}"
-        >${escapeHtml(item.label)}</button>
-      `
+      (item) =>
+        `<option value="${item.id}"${state.flavor === item.id ? ' selected' : ''}>${escapeHtml(item.label)}</option>`
     )
     .join('');
+  els.flavorSelect.classList.toggle('is-active', state.flavor !== 'all');
 
-  els.budgetChips.innerHTML = BUDGETS.map(
-    (item) => `
-      <button
-        type="button"
-        class="chip"
-        data-filter="budget"
-        data-value="${item.id}"
-        aria-pressed="${state.budget === item.id}"
-      >${escapeHtml(item.label)}</button>
-    `
+  els.budgetSelect.innerHTML = BUDGETS.map(
+    (item) =>
+      `<option value="${item.id}"${state.budget === item.id ? ' selected' : ''}>${escapeHtml(
+        item.id === 0 ? 'Any budget' : item.label
+      )}</option>`
   ).join('');
+  els.budgetSelect.classList.toggle('is-active', state.budget !== 0);
 
   const styles = getStylesForCategory(DRINKS, state.category);
   if (state.style !== 'all' && !styles.some((s) => s.style === state.style)) {
     state.style = 'all';
   }
-  els.styleChips.innerHTML = [
+  els.styleSelect.innerHTML = [
     { style: 'all', label: 'All styles' },
     ...styles.map((s) => ({ style: s.style, label: `${s.style} (${s.count})` })),
   ]
     .map(
-      (item) => `
-        <button
-          type="button"
-          class="chip"
-          data-filter="style"
-          data-value="${escapeHtml(item.style)}"
-          aria-pressed="${state.style === item.style}"
-        >${escapeHtml(item.label)}</button>
-      `
+      (item) =>
+        `<option value="${escapeHtml(item.style)}"${state.style === item.style ? ' selected' : ''}>${escapeHtml(item.label)}</option>`
     )
     .join('');
+  els.styleSelect.classList.toggle('is-active', state.style !== 'all');
 }
 
 function renderRecommendation() {
@@ -391,7 +382,7 @@ function renderDrinkCards(drinks) {
     .join('');
 }
 
-function renderDetailSheet(id) {
+function renderDetailSheet(id, { pushHistory = true } = {}) {
   const drink = DRINKS_BY_ID.get(id);
   if (!drink) return;
   const wasClosed = els.detailBackdrop.hidden;
@@ -399,6 +390,19 @@ function renderDetailSheet(id) {
     lastFocusedElement = document.activeElement;
   }
   state.activeDetailId = id;
+  if (pushHistory) {
+    if (wasClosed) {
+      history.pushState(
+        { dpView: 'detail', detailId: id, savedOnly: state.savedOnly },
+        ''
+      );
+    } else if (history.state?.dpView === 'detail') {
+      history.replaceState(
+        { dpView: 'detail', detailId: id, savedOnly: state.savedOnly },
+        ''
+      );
+    }
+  }
   const saved = state.savedIds.has(drink.id);
   const similar = getSimilarDrinks(drink, DRINKS, 3);
   const badgeClass = `badge-${drink.category}`;
@@ -501,7 +505,8 @@ function renderDetailSheet(id) {
   }
 }
 
-function closeDetailSheet() {
+function closeDetailSheet({ fromPopstate = false } = {}) {
+  if (!state.activeDetailId && els.detailBackdrop.hidden) return;
   state.activeDetailId = null;
   els.detailBackdrop.hidden = true;
   els.appShell.inert = false;
@@ -510,6 +515,9 @@ function closeDetailSheet() {
     lastFocusedElement.focus();
   }
   lastFocusedElement = null;
+  if (!fromPopstate && history.state?.dpView === 'detail') {
+    history.back();
+  }
 }
 
 function triggerPickForMe() {
@@ -528,33 +536,39 @@ function triggerPickForMe() {
 
 function renderAll() {
   renderCategoryTabs();
-  renderFilterChips();
+  renderFilterSelects();
   renderRecommendation();
   renderDrinkCards(getFilteredDrinks());
 }
 
 // ==================== EVENT LISTENERS ====================
 els.ageConfirmBtn.addEventListener('click', () => {
-  setAgeVerified(true);
+  setAgeStatus('verified');
+  history.replaceState({ dpView: 'catalog' }, '');
   unlockApp();
 });
 
 els.ageDenyBtn.addEventListener('click', () => {
-  setAgeVerified(false);
-  els.ageGateActions.hidden = true;
-  els.ageDeniedPanel.hidden = false;
+  setAgeStatus('denied');
+  history.pushState({ dpView: 'age-denied' }, '');
+  showAgeGate(true);
 });
 
 els.ageRetryBtn.addEventListener('click', () => {
-  els.ageGateActions.hidden = false;
-  els.ageDeniedPanel.hidden = true;
-  els.ageConfirmBtn.focus();
+  setAgeStatus('unset');
+  if (history.state?.dpView === 'age-denied') {
+    history.back();
+  } else {
+    showAgeGate(false);
+  }
 });
 
 els.resetAgeBtn.addEventListener('click', () => {
-  setAgeVerified(false);
-  closeDetailSheet();
-  showAgeGate();
+  setAgeStatus('unset');
+  state.savedOnly = false;
+  closeDetailSheet({ fromPopstate: true });
+  history.replaceState({ dpView: 'age-gate' }, '');
+  showAgeGate(false);
 });
 
 els.categoryTabs.addEventListener('click', (e) => {
@@ -566,15 +580,14 @@ els.categoryTabs.addEventListener('click', (e) => {
   renderAll();
 });
 
-document.querySelector('.filters-section').addEventListener('click', (e) => {
-  const chip = e.target.closest('[data-filter]');
-  if (!chip) return;
-  const { filter, value } = chip.dataset;
+document.querySelector('.filters-section').addEventListener('change', (e) => {
+  const select = e.target.closest('select[data-filter]');
+  if (!select) return;
+  const { filter } = select.dataset;
   if (filter === 'budget') {
-    const num = Number(value);
-    state.budget = state.budget === num ? 0 : num;
+    state.budget = Number(select.value) || 0;
   } else {
-    state[filter] = state[filter] === value ? 'all' : value;
+    state[filter] = select.value;
   }
   state.recommendedId = null;
   renderAll();
@@ -606,9 +619,17 @@ els.clearFiltersBtn.addEventListener('click', resetFilters);
 els.emptyResetBtn.addEventListener('click', resetFilters);
 
 els.savedToggleBtn.addEventListener('click', () => {
-  state.savedOnly = !state.savedOnly;
+  const nextSavedOnly = !state.savedOnly;
+  state.savedOnly = nextSavedOnly;
   state.recommendedId = null;
-  renderAll();
+  if (nextSavedOnly) {
+    history.pushState({ dpView: 'saved' }, '');
+    renderAll();
+  } else if (history.state?.dpView === 'saved') {
+    history.back();
+  } else {
+    renderAll();
+  }
 });
 
 els.copyListBtn.addEventListener('click', async () => {
@@ -668,19 +689,91 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+window.addEventListener('popstate', (e) => {
+  const view = e.state?.dpView;
+
+  // Handle Android Back while age gate is shown
+  if (!els.ageGate.hidden) {
+    if (view === 'age-denied') {
+      setAgeStatus('denied');
+      showAgeGate(true);
+    } else {
+      if (getAgeStatus() === 'denied') {
+        setAgeStatus('unset');
+      }
+      showAgeGate(false);
+    }
+    return;
+  }
+
+  // Handle Android Back while detail sheet is open
+  if (state.activeDetailId && view !== 'detail') {
+    closeDetailSheet({ fromPopstate: true });
+    if (view === 'saved' && !state.savedOnly) {
+      state.savedOnly = true;
+      renderAll();
+    } else if (view !== 'saved' && state.savedOnly) {
+      state.savedOnly = false;
+      renderAll();
+    }
+    return;
+  }
+
+  // Handle Forward into a detail sheet
+  if (view === 'detail' && e.state?.detailId) {
+    if (typeof e.state.savedOnly === 'boolean' && state.savedOnly !== e.state.savedOnly) {
+      state.savedOnly = e.state.savedOnly;
+      renderAll();
+    }
+    renderDetailSheet(e.state.detailId, { pushHistory: false });
+    return;
+  }
+
+  // Handle Android Back / Forward between Saved List and Catalog
+  const shouldBeSaved = view === 'saved';
+  if (state.savedOnly !== shouldBeSaved) {
+    state.savedOnly = shouldBeSaved;
+    state.recommendedId = null;
+    renderAll();
+  }
+});
+
 window.addEventListener('storage', (e) => {
   if (e.key === SAVED_KEY) {
     state.savedIds = loadSavedIds();
     if (!els.appShell.hidden) {
       renderAll();
-      if (state.activeDetailId) renderDetailSheet(state.activeDetailId);
+      if (state.activeDetailId) {
+        renderDetailSheet(state.activeDetailId, { pushHistory: false });
+      }
+    }
+  } else if (e.key === AGE_KEY) {
+    const status = getAgeStatus();
+    if (status === 'verified') {
+      unlockApp();
+    } else {
+      closeDetailSheet({ fromPopstate: true });
+      showAgeGate(status === 'denied');
     }
   }
 });
 
 // ==================== INIT ====================
-if (isAgeVerified()) {
+const initialAgeStatus = getAgeStatus();
+if (initialAgeStatus === 'verified') {
+  history.replaceState({ dpView: 'catalog' }, '');
   unlockApp();
+} else if (initialAgeStatus === 'denied') {
+  history.replaceState({ dpView: 'age-gate' }, '');
+  history.pushState({ dpView: 'age-denied' }, '');
+  showAgeGate(true);
 } else {
-  showAgeGate();
+  history.replaceState({ dpView: 'age-gate' }, '');
+  showAgeGate(false);
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
 }

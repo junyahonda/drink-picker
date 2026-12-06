@@ -68,6 +68,25 @@ test('filterDrinks filters by category, style, occasion, flavor, budget, and acc
   // Curly vs straight apostrophes
   const tommys = filterDrinks(DRINKS, { query: "Tommy's Margarita" });
   assert.ok(tommys.some((d) => d.id === 'olmeca-altos-plata'));
+
+  // Major household brands across beer, wine, spirits
+  for (const brand of [
+    'Budweiser',
+    'Barefoot',
+    'Yellow Tail',
+    'Sutter Home',
+    'Smirnoff',
+    'Hennessy',
+    'Jim Beam',
+    'Crown Royal',
+    'Jose Cuervo',
+    'Malibu',
+    'Kahlua',
+    'Jagermeister',
+  ]) {
+    const hits = filterDrinks(DRINKS, { query: brand });
+    assert.ok(hits.length > 0, `Expected catalog to include ${brand}`);
+  }
 });
 
 test('savedOnly filter returns only bookmarked ids', () => {
