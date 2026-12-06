@@ -4,6 +4,7 @@ import { DRINKS, CATEGORIES, OCCASIONS, FLAVORS, BUDGETS } from '../data/drinks.
 import {
   filterDrinks,
   sortDrinks,
+  parsePrice,
   getStylesForCategory,
   getCategoryCounts,
   pickRecommendation,
@@ -75,13 +76,19 @@ test('savedOnly filter returns only bookmarked ids', () => {
   );
 });
 
-test('sortDrinks sorts by price, abv, and name without mutating input', () => {
-  const subset = DRINKS.slice(0, 10);
-  const byPrice = sortDrinks(subset, 'price-asc');
-  assert.notEqual(byPrice, subset);
-  for (let i = 1; i < byPrice.length; i++) {
-    assert.ok(byPrice[i].priceTier >= byPrice[i - 1].priceTier);
-  }
+test('sortDrinks sorts by displayed numeric price, abv, and name without mutating input', () => {
+  const subset = DRINKS.filter((d) => ['four-roses-small-batch', 'wild-turkey-101', 'buffalo-trace'].includes(d.id));
+  const byPriceAsc = sortDrinks(subset, 'price-asc');
+  assert.notEqual(byPriceAsc, subset);
+  assert.deepEqual(
+    byPriceAsc.map((d) => d.id),
+    ['wild-turkey-101', 'buffalo-trace', 'four-roses-small-batch']
+  );
+  const byPriceDesc = sortDrinks(subset, 'price-desc');
+  assert.deepEqual(
+    byPriceDesc.map((d) => d.id),
+    ['four-roses-small-batch', 'buffalo-trace', 'wild-turkey-101']
+  );
   const byAbvDesc = sortDrinks(DRINKS, 'abv-desc');
   assert.ok(byAbvDesc[0].abv >= byAbvDesc[byAbvDesc.length - 1].abv);
 });
